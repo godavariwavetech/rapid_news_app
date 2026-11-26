@@ -31,6 +31,7 @@ export const endpoints = {
   VIEW_NEWS: 'views/news/:id',
 
   GET_DISTRICTS: 'location/districts',
+  GET_MANDALS: 'location/mandals',
   GET_STATES: 'location/states',
   GET_COMMENTS: 'comments/:id',
   GET_REACTION_COUNTS: 'reactions/:id',
@@ -65,4 +66,10 @@ export const endpoints = {
   REGISTER_DEVICE: 'devices/register',
   REGISTER_GUEST: 'users/register-guest',
   APP_CONFIG: 'app-config',
+
+  GET_WALLET_SUMMARY: 'wallet/summary',
+  GET_WALLET_STATEMENT: 'wallet/statement',
+  REQUEST_WITHDRAWAL: 'wallet/withdraw',
+  GET_PAYMENT_DETAILS: 'wallet/payment-details',
+  UPDATE_PAYMENT_DETAILS: 'wallet/payment-details',
 };

@@ -13,6 +13,7 @@ import topStoriesReducer from './reducers/topStories';
 import magazineReducer from './reducers/magazine';
 import cricketReducer from './reducers/cricket';
 import examsReducer from './reducers/exams';
+import walletReducer from './reducers/wallet';
 import {migrateAuthSession} from '../utils/migrateAuthSession';
 
 const rootReducer = combineReducers({
@@ -25,7 +26,8 @@ const rootReducer = combineReducers({
   topStories: topStoriesReducer,
   magazine: magazineReducer,
   cricket: cricketReducer,
-  exams: examsReducer
+  exams: examsReducer,
+  wallet: walletReducer
 });
 
 // v1: `location.isManuallySet` didn't exist before this migration. Devices that

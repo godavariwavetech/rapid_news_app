@@ -12,9 +12,15 @@ const initialState = {
   isManuallySet: false,
   states: [],
   districts: [], 
+  mandals: [],
   villages: [],
   searchResults: [],
   searchLoading: false,
+  // Guards against out-of-order responses: a user typing "533105" fires a
+  // request per pause (533, 5331, 533105...), and the broader earlier one
+  // can resolve AFTER the narrower later one on a slow connection. Only the
+  // most-recently-DISPATCHED request's response is ever applied below.
+  latestSearchRequestId: null,
   detectedAddress: null,
   loading: false,
   error: null,
@@ -41,7 +47,9 @@ export const getStates = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const response = await api.get(endpoints.GET_STATES);
-      return response.data;
+      return (response.data || []).filter(state =>
+        ['Andhra Pradesh', 'Telangana'].includes(state?.name?.en)
+      );
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
     }
@@ -66,10 +74,28 @@ export const getDistrict = createAsyncThunk(
 // Fetch Villages (NEW)
 export const getVillages = createAsyncThunk(
   'location/getVillages',
+  async (location, { rejectWithValue }) => {
+    try {
+      const params = typeof location === 'string'
+        ? { district_id: location }
+        : location?.mandalId
+          ? { mandal_id: location.mandalId }
+          : { district_id: location?.districtId };
+      const response = await api.get('/location/villages/', {
+        params
+      });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data || error.message);
+    }
+  }
+);
+
+export const getMandals = createAsyncThunk(
+  'location/getMandals',
   async (districtId, { rejectWithValue }) => {
     try {
-      // Using the endpoint provided in the requirements
-      const response = await api.get('/location/villages/', {
+      const response = await api.get(endpoints.GET_MANDALS, {
         params: { district_id: districtId }
       });
       return response.data;
@@ -96,9 +122,14 @@ export const searchLocation = createAsyncThunk(
 // PATCH /users/my-location (auth required)
 export const updateMyLocation = createAsyncThunk(
   'location/updateMyLocation',
-  async ({ state_id, district_id, village_id }, { rejectWithValue }) => {
+  async ({ state_id, district_id, mandal_id, village_id }, { rejectWithValue }) => {
     try {
-      const response = await api.patch('/users/my-location', { state_id, district_id, village_id });
+      const response = await api.patch('/users/my-location', {
+        state_id,
+        district_id,
+        ...(mandal_id ? { mandal_id } : {}),
+        village_id
+      });
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data || error.message);
@@ -174,6 +205,9 @@ const locationSlice = createSlice({
       .addCase(getStates.pending, (state) => {
         state.loading = true;
         state.error = null;
+        state.districts = [];
+        state.mandals = [];
+        state.villages = [];
       })
       .addCase(getStates.fulfilled, (state, action) => {
         state.loading = false;
@@ -188,6 +222,9 @@ const locationSlice = createSlice({
       .addCase(getDistrict.pending, (state) => {
         state.loading = true;
         state.error = null;
+        state.districts = [];
+        state.mandals = [];
+        state.villages = [];
       })
       .addCase(getDistrict.fulfilled, (state, action) => {
         state.loading = false;
@@ -198,10 +235,26 @@ const locationSlice = createSlice({
         state.error = action.payload;
       })
 
+      .addCase(getMandals.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+        state.mandals = [];
+        state.villages = [];
+      })
+      .addCase(getMandals.fulfilled, (state, action) => {
+        state.loading = false;
+        state.mandals = action.payload;
+      })
+      .addCase(getMandals.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+
       // --- Get Villages (NEW) ---
       .addCase(getVillages.pending, (state) => {
         state.loading = true;
         state.error = null;
+        state.villages = [];
       })
       .addCase(getVillages.fulfilled, (state, action) => {
         state.loading = false;
@@ -213,16 +266,22 @@ const locationSlice = createSlice({
       })
 
       // --- Search Location ---
-      .addCase(searchLocation.pending, (state) => {
+      .addCase(searchLocation.pending, (state, action) => {
         state.searchLoading = true;
         state.searchResults = [];
         state.error = null;
+        state.latestSearchRequestId = action.meta.requestId;
       })
       .addCase(searchLocation.fulfilled, (state, action) => {
+        // A slower, earlier-typed request (e.g. "533") resolving after a
+        // faster, later one (e.g. "533105") must not clobber it - only the
+        // request that is still the latest one dispatched gets applied.
+        if (action.meta.requestId !== state.latestSearchRequestId) return;
         state.searchLoading = false;
         state.searchResults = action.payload;
       })
       .addCase(searchLocation.rejected, (state, action) => {
+        if (action.meta.requestId !== state.latestSearchRequestId) return;
         state.searchLoading = false;
         state.error = action.payload;
       });

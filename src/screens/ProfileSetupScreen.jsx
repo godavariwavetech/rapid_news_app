@@ -22,6 +22,7 @@ import {useDispatch, useSelector} from 'react-redux';
 import {
   getStates, 
   getDistrict, 
+  getMandals,
   getVillages, 
   checkVillageCapacity,
   resolveLocation
@@ -64,7 +65,7 @@ const ProfileSetupScreen = ({navigation, route}) => {
   const dispatch = useDispatch();
   const { theme, isDarkMode } = useTheme();
   
-  const {states, districts, villages, loading: locationLoading} = useSelector(state => state.location);
+  const {states, districts, mandals, villages, loading: locationLoading} = useSelector(state => state.location);
   const {loading: authLoading} = useSelector(state => state.auth || {});
 
   const [profileImage, setProfileImage] = useState(null);
@@ -77,12 +78,14 @@ const ProfileSetupScreen = ({navigation, route}) => {
   // Selection State
   const [selectedState, setSelectedState] = useState(null);
   const [selectedDistrict, setSelectedDistrict] = useState(null);
+  const [selectedMandal, setSelectedMandal] = useState(null);
   const [selectedVillage, setSelectedVillage] = useState(null);
   const [isLocating, setIsLocating] = useState(false);
 
   // Modals Visibility
   const [showStatePicker, setShowStatePicker] = useState(false);
   const [showDistrictPicker, setShowDistrictPicker] = useState(false);
+  const [showMandalPicker, setShowMandalPicker] = useState(false);
   const [showVillagePicker, setShowVillagePicker] = useState(false);
 
   const [errors, setErrors] = useState({});
@@ -101,15 +104,26 @@ const ProfileSetupScreen = ({navigation, route}) => {
       if (resolveLocation.fulfilled.match(resultAction)) {
         const data = resultAction.payload;
         if (data && data.state && data.district) {
+          if (!['Andhra Pradesh', 'Telangana'].includes(data.state.name?.en)) {
+            if (!isAuto) Alert.alert('Notice', 'Reporter locations are currently available only in Andhra Pradesh and Telangana.');
+            return;
+          }
+
           setSelectedState(data.state);
           dispatch(getDistrict(data.state._id));
           setSelectedDistrict(data.district);
-          
-          dispatch(getVillages(data.district._id));
+          dispatch(getMandals(data.district._id));
+          setSelectedMandal(data.mandal || null);
+          if (data.mandal?._id) {
+            dispatch(getVillages({mandalId: data.mandal._id}));
+          }
           setSelectedVillage(null);
 
-          setErrors(prev => ({...prev, state: null, district: null}));
-          if (!isAuto) Alert.alert('Success', `Location detected: ${data.district.name.en}, ${data.state.name.en}`);
+          setErrors(prev => ({...prev, state: null, district: null, mandal: null}));
+          if (!isAuto) {
+            const mandalLabel = data.mandal?.name?.en ? `, ${data.mandal.name.en}` : '';
+            Alert.alert('Success', `Location detected: ${data.district.name.en}${mandalLabel}, ${data.state.name.en}`);
+          }
         } else if (!isAuto) {
           Alert.alert('Notice', 'Location detected, but could not match to our database exactly.');
         }
@@ -139,6 +153,7 @@ const ProfileSetupScreen = ({navigation, route}) => {
 
     if (!selectedState) newErrors.state = 'State is required';
     if (!selectedDistrict) newErrors.district = 'District is required';
+    if (!selectedMandal) newErrors.mandal = 'Mandal is required';
     if (!selectedVillage) newErrors.village = 'Village is required';
 
     setErrors(newErrors);
@@ -161,6 +176,7 @@ const ProfileSetupScreen = ({navigation, route}) => {
         email: email,
         state_id: selectedState._id,
         district_id: selectedDistrict._id,
+        mandal_id: selectedMandal._id,
         village_id: selectedVillage._id,
       };
 
@@ -215,17 +231,31 @@ const ProfileSetupScreen = ({navigation, route}) => {
     setSelectedState(item);
     setShowStatePicker(false);
     setSelectedDistrict(null);
+    setSelectedMandal(null);
     setSelectedVillage(null);
     dispatch(getDistrict(item._id));
-    if (errors.state) setErrors({...errors, state: null});
+    if (errors.state || errors.district || errors.mandal || errors.village) {
+      setErrors({...errors, state: null, district: null, mandal: null, village: null});
+    }
   };
 
   const handleDistrictSelect = (item) => {
     setSelectedDistrict(item);
     setShowDistrictPicker(false);
+    setSelectedMandal(null);
     setSelectedVillage(null);
-    dispatch(getVillages(item._id)); 
-    if (errors.district) setErrors({...errors, district: null});
+    dispatch(getMandals(item._id));
+    if (errors.district || errors.mandal || errors.village) {
+      setErrors({...errors, district: null, mandal: null, village: null});
+    }
+  };
+
+  const handleMandalSelect = (item) => {
+    setSelectedMandal(item);
+    setShowMandalPicker(false);
+    setSelectedVillage(null);
+    dispatch(getVillages({mandalId: item._id}));
+    if (errors.mandal) setErrors({...errors, mandal: null});
   };
 
   const handleVillageSelect = async (item) => {
@@ -259,6 +289,7 @@ const ProfileSetupScreen = ({navigation, route}) => {
     email.trim().length > 5 && 
     selectedState && 
     selectedDistrict &&
+    selectedMandal &&
     selectedVillage;
 
   return (
@@ -353,16 +384,30 @@ const ProfileSetupScreen = ({navigation, route}) => {
             </View>
 
             <View style={styles.inputGroup}>
+              <Text style={[styles.subLabel, { color: theme.textSecondary }]}>Mandal</Text>
+              <TouchableOpacity
+                style={[styles.input, styles.dropdownInput, { borderBottomColor: isDarkMode ? '#333' : '#E0E0E0' }, errors.mandal && styles.inputError, !selectedDistrict && styles.disabledInput]}
+                onPress={() => selectedDistrict && setShowMandalPicker(true)}
+                disabled={!selectedDistrict}
+              >
+                <Text style={[styles.inputText, { color: theme.text }, !selectedMandal && { color: isDarkMode ? '#444' : '#999' }]}>{selectedMandal ? selectedMandal.name.en : 'Select Mandal'}</Text>
+                <Icon name="chevron-down" size={24} color={isDarkMode ? '#444' : "#999"} />
+              </TouchableOpacity>
+              {!selectedDistrict && <Text style={styles.helperText}>Select district first</Text>}
+              {errors.mandal && <Text style={styles.errorText}>{errors.mandal}</Text>}
+            </View>
+
+            <View style={styles.inputGroup}>
               <Text style={[styles.subLabel, { color: theme.textSecondary }]}>Village</Text>
               <TouchableOpacity 
-                style={[styles.input, styles.dropdownInput, { borderBottomColor: isDarkMode ? '#333' : '#E0E0E0' }, errors.village && styles.inputError, !selectedDistrict && styles.disabledInput]} 
-                onPress={() => selectedDistrict && setShowVillagePicker(true)} 
-                disabled={!selectedDistrict}
+                style={[styles.input, styles.dropdownInput, { borderBottomColor: isDarkMode ? '#333' : '#E0E0E0' }, errors.village && styles.inputError, !selectedMandal && styles.disabledInput]}
+                onPress={() => selectedMandal && setShowVillagePicker(true)}
+                disabled={!selectedMandal}
               >
                 <Text style={[styles.inputText, { color: theme.text }, !selectedVillage && { color: isDarkMode ? '#444' : '#999' }]}>{selectedVillage ? selectedVillage.name.en : 'Select Village'}</Text>
                 <Icon name="chevron-down" size={24} color={isDarkMode ? '#444' : "#999"} />
               </TouchableOpacity>
-              {!selectedDistrict && <Text style={styles.helperText}>Select district first</Text>}
+              {!selectedMandal && <Text style={styles.helperText}>Select mandal first</Text>}
               {errors.village && <Text style={styles.errorText}>{errors.village}</Text>}
             </View>
 
@@ -384,6 +429,7 @@ const ProfileSetupScreen = ({navigation, route}) => {
 
       <SelectionModal visible={showStatePicker} onClose={() => setShowStatePicker(false)} title="Select State" data={states} onSelect={handleStateSelect} emptyMessage="No states available" loading={locationLoading} theme={theme} isDarkMode={isDarkMode} />
       <SelectionModal visible={showDistrictPicker} onClose={() => setShowDistrictPicker(false)} title="Select District" data={districts} onSelect={handleDistrictSelect} emptyMessage="No districts available" loading={locationLoading} theme={theme} isDarkMode={isDarkMode} />
+      <SelectionModal visible={showMandalPicker} onClose={() => setShowMandalPicker(false)} title="Select Mandal" data={mandals} onSelect={handleMandalSelect} emptyMessage="No mandals available" loading={locationLoading} theme={theme} isDarkMode={isDarkMode} />
       <SelectionModal visible={showVillagePicker} onClose={() => setShowVillagePicker(false)} title="Select Village" data={villages} onSelect={handleVillageSelect} emptyMessage="No villages available" loading={locationLoading} theme={theme} isDarkMode={isDarkMode} />
     </SafeAreaView>
   );

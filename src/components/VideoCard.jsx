@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -11,22 +11,15 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import LinearGradient from 'react-native-linear-gradient';
 import {useSelector} from 'react-redux';
 import {lightTheme, darkTheme} from '../utils/colors';
-import {generateVideoThumbnail} from '../utils/FileHelpers';
 
 const {width} = Dimensions.get('window');
 
 const VideoCard = ({video, onPress}) => {
   const isDarkMode = useSelector(state => state.settings.isDarkMode);
   const theme = isDarkMode ? darkTheme : lightTheme;
-  const [thumbnail, setThumbnail] = useState(video.thumbnail);
-
-  useEffect(() => {
-    if (!video.thumbnail && video.url) {
-      generateVideoThumbnail(video.url).then(path => {
-        if (path) setThumbnail(path);
-      });
-    }
-  }, [video.thumbnail, video.url]);
+  // No on-device fallback generation (MediaMetadataRetriever crashes the app
+  // outright for some videos) - just use whatever thumbnail the article has.
+  const thumbnail = video.thumbnail;
 
   return (
     <TouchableOpacity

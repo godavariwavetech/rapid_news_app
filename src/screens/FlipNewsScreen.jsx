@@ -275,6 +275,11 @@ const FlipNewsScreen = forwardRef(({ toggleUI, hideUI, onCommentsPress, onRefres
           image: data.images?.length > 0 ? data.images[0] : null,
           images: data.images || [],
           videos: data.videos || [],
+          // Way2NewsCard's thumbnailUri falls back to this when there's no
+          // attached image - without it, a video-only article always falls
+          // through to generating a poster frame on-device instead of using
+          // the one the reporter/admin picked (or the server auto-extracted).
+          thumbnail: data.video_thumbnail || null,
           external_links: data.external_links || [],
           article_links: data.article_links || null,
           publishedAt,
@@ -336,6 +341,13 @@ const FlipNewsScreen = forwardRef(({ toggleUI, hideUI, onCommentsPress, onRefres
         if (item.videos?.length) {
           const ytMatch = item.videos[0]?.match(/(?:youtu\.be\/|v=)([^&?/]+)/);
           if (ytMatch) uris.push(`https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`);
+        }
+        // A viral post's images live under data.cards[], not the top-level
+        // fields above - without this, every viral post's image only starts
+        // loading the moment the user actually swipes onto it instead of
+        // ahead of time like every other card type.
+        if (item.type === 'VIRAL_POST' && item.data?.cards?.length) {
+          uris.push(...item.data.cards.map(c => c.image).filter(Boolean));
         }
         return uris;
       })

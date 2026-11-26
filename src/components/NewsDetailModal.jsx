@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Video from 'react-native-video';
-import { generateVideoThumbnail } from '../utils/FileHelpers';
 import ArticleLinks from './ArticleLinks';
 import LinkedArticleText from './LinkedArticleText';
 
@@ -49,13 +48,6 @@ const NewsDetailModalContent = ({ visible, newsItem, onClose }) => {
     setThumbnail(newsItem.thumbnail || null);
   }, [newsItem._id, newsItem.thumbnail, videoUrls]);
 
-  useEffect(() => {
-    if (hasVideo && !newsItem.thumbnail && videoUri) {
-      generateVideoThumbnail(videoUri).then(path => {
-        if (path) setThumbnail(path);
-      });
-    }
-  }, [hasVideo, newsItem.thumbnail, videoUri]);
   const allImages = newsItem.images || [];
   const title = newsItem.content?.te?.title || newsItem.content?.en?.title || newsItem.content?.title || '';
   const body = newsItem.content?.te?.body || newsItem.content?.en?.body || newsItem.content?.body || '';
@@ -374,11 +366,12 @@ const styles = StyleSheet.create({
   },
   mediaContainer: {
     width: '100%',
+    height: 250,
     backgroundColor: '#000',
   },
   imagePager: {
     width: '100%',
-    height: '100%',
+    height: 250,
   },
   videoWrapper: {
     width: '100%',

@@ -3,7 +3,6 @@ import RNShare from 'react-native-share';
 import { getNewsShareUrl } from './newsLinks';
 import RNFetchBlob from 'react-native-blob-util';
 import { CameraRoll } from "@react-native-camera-roll/camera-roll";
-import { createThumbnail } from "react-native-create-thumbnail";
 
 // Article links let WhatsApp generate a preview instead of attaching a screenshot.
 // Keep the image-based helpers below for viral posts and other media sharing.
@@ -19,44 +18,6 @@ export const handleArticleLinkShare = async (title, newsId, target = 'generic') 
       Alert.alert('Share Failed', error?.message || 'Could not share this article.');
     }
     return false;
-  }
-};
-
-export const generateVideoThumbnail = async (url) => {
-  console.log('[FileHelpers/Thumbnail] >>>>>>>>createThumbnail function exists:', !!createThumbnail);
-  if (!url) {
-    console.log('[FileHelpers/Thumbnail] ❌ Called with null/undefined url');
-    return null;
-  }
-  console.log('[FileHelpers/Thumbnail] Calling createThumbnail for:', url);
-  try {
-    const cacheName = `thumb_${Math.random().toString(36).substring(7)}`;
-    const response = await createThumbnail({
-      url: url,
-      timeStamp: 1000, // Capture at 1 second to be safe for shorter videos
-      format: 'jpeg',
-      cacheName: cacheName
-    });
-    console.log('[FileHelpers/Thumbnail] ✅ createThumbnail response path:>>', response?.path);
-    return response.path;
-  } catch (err) {
-    console.log('[FileHelpers/Thumbnail] ❌ createThumbnail failed at 1000ms:', err?.message, err?.code);
-
-    // Fallback: try capturing at 0ms (first frame) in case the video is extremely short or 1s is out of bounds
-    try {
-      console.log('[FileHelpers/Thumbnail] Retrying createThumbnail at 0ms...');
-      const fallbackResponse = await createThumbnail({
-        url: url,
-        timeStamp: 0,
-        format: 'jpeg',
-        cacheName: `thumb_fallback_${Math.random().toString(36).substring(7)}`
-      });
-      console.log('[FileHelpers/Thumbnail] ✅ fallback createThumbnail response path:>>>>', fallbackResponse?.path);
-      return fallbackResponse.path;
-    } catch (fallbackErr) {
-      console.log('[FileHelpers/Thumbnail] ❌ fallback createThumbnail failed:', fallbackErr?.message, fallbackErr?.code);
-      return null;
-    }
   }
 };
 
