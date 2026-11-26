@@ -107,7 +107,11 @@ const Step1LocationScreen = ({navigation}) => {
           <Icon name="map-marker-outline" size={23} color="#2386F6" />
           <View style={styles.resultNames}>
             <Text style={styles.resultName}>{nameOf(item.village)}</Text>
-            <Text style={styles.resultDetail}>{nameOf(item.district)}, {nameOf(item.state)}{item.pincode ? ` · ${item.pincode}` : ''}</Text>
+            <Text style={styles.resultDetail}>
+              {/* Same village name can repeat across different mandals in one
+                  district - show the mandal alongside so they're distinguishable. */}
+              {item.mandal ? `${nameOf(item.mandal)}, ` : ''}{nameOf(item.district)}, {nameOf(item.state)}{item.pincode ? ` · ${item.pincode}` : ''}
+            </Text>
           </View>
           <Icon name="chevron-right" size={22} color="#999" />
         </TouchableOpacity>}

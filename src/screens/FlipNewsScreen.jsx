@@ -367,6 +367,13 @@ const FlipNewsScreen = forwardRef(({ toggleUI, hideUI, onCommentsPress, onRefres
           const ytMatch = item.videos[0]?.match(/(?:youtu\.be\/|v=)([^&?/]+)/);
           if (ytMatch) uris.push(`https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`);
         }
+        // A viral post's images live under data.cards[], not the top-level
+        // fields above - without this, every viral post's image only starts
+        // loading the moment the user actually swipes onto it instead of
+        // ahead of time like every other card type.
+        if (item.type === 'VIRAL_POST' && item.data?.cards?.length) {
+          uris.push(...item.data.cards.map(c => c.image).filter(Boolean));
+        }
         return uris;
       })
       .filter(Boolean)

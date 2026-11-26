@@ -26,6 +26,9 @@ import ReportsScreen from '../screens/ReportsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import ReporterProfileScreen from '../screens/ReporterProfileScreen';
 import EditProfileScreen from '../screens/EditProfileScreen';
+import StatementScreen from '../screens/StatementScreen';
+import WithdrawalRequestScreen from '../screens/WithdrawalRequestScreen';
+import PaymentDetailsScreen from '../screens/PaymentDetailsScreen';
 
 const Drawer = createDrawerNavigator();
 
@@ -52,6 +55,18 @@ function CustomDrawerContent({ navigation }) {
       label: 'రిపోర్ట్',
       icon: 'file-document-outline',
       screen: 'Reports',
+    },
+    {
+      id: 'wallet',
+      label: 'వాలెట్ స్టేట్‌మెంట్',
+      icon: 'wallet-outline',
+      screen: 'Statement',
+    },
+    {
+      id: 'payment-details',
+      label: 'పేమెంట్ వివరాలు',
+      icon: 'bank-outline',
+      screen: 'PaymentDetails',
     },
     {
       id: 'settings',
@@ -184,6 +199,9 @@ function ReporterDrawerNavigator() {
       <Drawer.Screen name="Profile" component={ReporterProfileScreen} />
       <Drawer.Screen name="EditProfile" component={EditProfileScreen} />
       <Drawer.Screen name="Reports" component={ReportsScreen} />
+      <Drawer.Screen name="Statement" component={StatementScreen} />
+      <Drawer.Screen name="WithdrawalRequest" component={WithdrawalRequestScreen} />
+      <Drawer.Screen name="PaymentDetails" component={PaymentDetailsScreen} />
       <Drawer.Screen name="Settings" component={SettingsScreen} />
     </Drawer.Navigator>
   );

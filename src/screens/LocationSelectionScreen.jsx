@@ -131,6 +131,7 @@ const LocationSelectionScreen = ({navigation}) => {
         updateMyLocation({
           state_id: result.state._id,
           district_id: result.district._id,
+          mandal_id: result.mandal?._id,
           village_id: result.village._id,
         }),
       ).unwrap();
@@ -141,8 +142,10 @@ const LocationSelectionScreen = ({navigation}) => {
     saveAndNavigate({
       state: result.state,
       district: result.district,
+      mandal: result.mandal,
       village: result.village,
       pincode: result.pincode,
+      pincodes: result.pincodes,
     });
   };
 
@@ -176,9 +179,12 @@ const LocationSelectionScreen = ({navigation}) => {
   const LocationListItem = ({item, icon}) => {
     if (!item || !item.village || !item.district || !item.state) return null;
     const villageName = item.village?.name?.en || '';
+    const mandalName = item.mandal?.name?.en || '';
     const districtName = item.district?.name?.en || '';
     const stateName = item.state?.name?.en || '';
-    const pincode = item.pincode || '';
+    const pincode = item.pincodes?.length
+      ? item.pincodes.join(', ')
+      : item.pincode || '';
     return (
       <TouchableOpacity
         style={[styles.resultItem, {borderBottomColor: isDarkMode ? '#2A2A2A' : '#F0F0F0'}]}
@@ -190,7 +196,7 @@ const LocationSelectionScreen = ({navigation}) => {
         <View style={styles.resultText}>
           <Text style={[styles.resultPrimary, {color: theme.text}]}>{villageName} (V)</Text>
           <Text style={[styles.resultSecondary, {color: theme.textSecondary}]}>
-            {districtName} (D), {stateName} (S) - {pincode}
+            {mandalName ? `${mandalName} (M), ` : ''}{districtName} (D), {stateName} (S) - {pincode}
           </Text>
         </View>
         <Icon name="chevron-right" size={18} color={theme.textSecondary} />
@@ -350,7 +356,9 @@ const LocationSelectionScreen = ({navigation}) => {
             </View>
             <View style={[styles.confirmDivider, {backgroundColor: isDarkMode ? '#333' : '#EEE'}]} />
             <Text style={[styles.confirmDetail, {color: theme.text}]}>
-              {detectedLocation?.village?.name?.en} (V), {detectedLocation?.district?.name?.en} (D)
+              {detectedLocation?.village?.name?.en} (V)
+              {detectedLocation?.mandal?.name?.en ? `, ${detectedLocation.mandal.name.en} (M)` : ''}
+              , {detectedLocation?.district?.name?.en} (D)
             </Text>
             {!!detectedLocation?.pincode && (
               <Text style={[styles.confirmPincode, {color: theme.textSecondary}]}>

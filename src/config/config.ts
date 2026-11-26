@@ -1,9 +1,9 @@
 // export const baseURL = 'https://7wscr1mv-7777.asse.devtunnels.ms'; // dev tunnel (LOCAL TESTING — DO NOT COMMIT)
 // export const baseURL = "https://godavariwave.in:7777";
-// export const baseURL = "https://api.rapidnewsnetwork.in" // PRODUCTION (from teammate's main)
+export const baseURL = "https://api.rapidnewsnetwork.in" // PRODUCTION (from teammate's main)
 // export const baseURL = "https://d4475p54-7777.inc1.devtunnels.ms" ;
 // export const baseURL = "https://7wscr1mv-7778.asse.devtunnels.ms";
-export const baseURL = "http://127.0.0.1:7778"; // LOCAL TESTING via adb reverse tcp:7778 tcp:7778 — DO NOT COMMIT
+// export const baseURL = "http://127.0.0.1:7778"; // LOCAL TESTING via adb reverse tcp:7778 tcp:7778 — DO NOT COMMIT
 
 export const endpoints = {
   REQUEST_LOGIN_OPT: 'OwnerLogin',
@@ -32,6 +32,7 @@ export const endpoints = {
   VIEW_NEWS: 'views/news/:id',
 
   GET_DISTRICTS: 'location/districts',
+  GET_MANDALS: 'location/mandals',
   GET_STATES: 'location/states',
   GET_COMMENTS: 'comments/:id',
   GET_REACTION_COUNTS: 'reactions/:id',
@@ -66,4 +67,10 @@ export const endpoints = {
   REGISTER_DEVICE: 'devices/register',
   REGISTER_GUEST: 'users/register-guest',
   APP_CONFIG: 'app-config',
+
+  GET_WALLET_SUMMARY: 'wallet/summary',
+  GET_WALLET_STATEMENT: 'wallet/statement',
+  REQUEST_WITHDRAWAL: 'wallet/withdraw',
+  GET_PAYMENT_DETAILS: 'wallet/payment-details',
+  UPDATE_PAYMENT_DETAILS: 'wallet/payment-details',
 };

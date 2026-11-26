@@ -23,7 +23,7 @@ import ReportModal from './ReportModal';
 import ArticleLinks from './ArticleLinks';
 import LinkedArticleText from './LinkedArticleText';
 import { getNewsCommentCount } from '../utils/newsCommentCount';
-import { downloadImageToGallery, handleArticleLinkShare, generateVideoThumbnail, handleAdShare } from '../utils/FileHelpers';
+import { downloadImageToGallery, handleArticleLinkShare, handleAdShare } from '../utils/FileHelpers';
 import { getCachedVideo } from '../utils/videoFileCache';
 import ShimmerLoader from './ShimmerLoader';
 import Video from 'react-native-video';
@@ -82,7 +82,6 @@ const Way2NewsCard = forwardRef(({ news, onPress, onCommentsPress, isActive = tr
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
   const [reportModalVisible, setReportModalVisible] = useState(false);
   const [adMenuVisible, setAdMenuVisible] = useState(false);
-  const [generatedThumbnail, setGeneratedThumbnail] = useState(null);
   const [videoDurationSec, setVideoDurationSec] = useState(0);
   const [videoCurrentTimeSec, setVideoCurrentTimeSec] = useState(0);
   const [seekBarWidth, setSeekBarWidth] = useState(0);
@@ -105,7 +104,6 @@ const Way2NewsCard = forwardRef(({ news, onPress, onCommentsPress, isActive = tr
     setIsVideoPaused(true);
     setVideoReady(false);
     setIsBuffering(false);
-    setGeneratedThumbnail(null);
     setVideoDurationSec(0);
     setVideoCurrentTimeSec(0);
     isManuallyPaused.current = false;
@@ -152,37 +150,14 @@ const Way2NewsCard = forwardRef(({ news, onPress, onCommentsPress, isActive = tr
     return null;
   }, [news.image, news.images, news.thumbnail, youtubeId]);
 
-  const displayThumbnail = generatedThumbnail || thumbnailUri;
-
-  useEffect(() => {
-    console.log('[Thumbnail] Effect triggered | hasVideos:', hasVideos, '| youtubeId:', youtubeId, '| thumbnailUri:', thumbnailUri, '| videoUrl:', activeVideoUrl);
-    let isCancelled = false;
-
-    // Only pre-generate in the top half to avoid duplicate processing
-    if (hasVideos && !youtubeId && !thumbnailUri && !isBottomHalf) {
-      // Prefer the locally-prefetched file: extracting the poster frame from it
-      // is local disk I/O instead of a second network fetch/seek into the remote
-      // video just to grab a frame.
-      const thumbnailSource = getCachedVideo(activeVideoUrl) || activeVideoUrl;
-      console.log('[Thumbnail] Starting generation for:', thumbnailSource);
-      generateVideoThumbnail(thumbnailSource).then(path => {
-        if (isCancelled) return;
-        console.log('[Thumbnail] Generation result path:', path);
-        if (path) {
-          setGeneratedThumbnail(path);
-          console.log('[Thumbnail] ✅ generatedThumbnail set to:', path);
-        } else {
-          console.log('[Thumbnail] ❌ Generation returned null/undefined');
-        }
-      }).catch(err => {
-        if (!isCancelled) console.log('[Thumbnail] ❌ Generation threw error:', err?.message);
-      });
-    } else {
-      console.log('[Thumbnail] Skipped generation — condition not met (isBottomHalf: ' + isBottomHalf + ')');
-    }
-
-    return () => { isCancelled = true; };
-  }, [hasVideos, youtubeId, thumbnailUri, activeVideoUrl, isBottomHalf]);
+  // Previously fell back to generating a poster frame on-device
+  // (react-native-create-thumbnail) when neither an image nor news.thumbnail
+  // was available. Removed: MediaMetadataRetriever.setDataSource crashes the
+  // app outright (not a catchable JS rejection) for some videos, and every
+  // video now gets a real thumbnail at submission time (reporter-picked or
+  // server-extracted) or a YouTube frame above, so this fallback mainly
+  // existed to crash on old videos that predate that guarantee.
+  const displayThumbnail = thumbnailUri;
 
   const selectVideo = (index) => {
     if (index < 0 || index >= videoUrls.length || index === activeVideoIndex) return;
@@ -191,7 +166,6 @@ const Way2NewsCard = forwardRef(({ news, onPress, onCommentsPress, isActive = tr
     setIsVideoPaused(true);
     setVideoReady(false);
     setIsBuffering(false);
-    setGeneratedThumbnail(null);
     setVideoDurationSec(0);
     setVideoCurrentTimeSec(0);
     setSeekBarWidth(0);
@@ -215,10 +189,6 @@ const Way2NewsCard = forwardRef(({ news, onPress, onCommentsPress, isActive = tr
     setLikeCount(articleLikeCount);
     setDislikeCount(articleDislikeCount);
   }, [news.id, news._id, isOriginallyLiked, isOriginallyDisliked, articleLikeCount, articleDislikeCount]);
-
-  useEffect(() => {
-    setGeneratedThumbnail(null); // Reset generated thumbnail for new news item
-  }, [news.id, news._id]);
 
   const handleLike = () => {
     if (liked) { setLiked(false); setLikeCount(prev => Math.max(0, prev - 1)); dispatch(reactToNews({ newsId: news.id, type: 'LIKE' })); }

@@ -22,6 +22,7 @@ import notifee, { AndroidImportance, AndroidStyle } from '@notifee/react-native'
 import { getProfile } from '../redux/reducers/auth';
 import { fonts } from '../config/theme';
 import { getReporterStats } from '../redux/reducers/profile';
+import { getWalletSummary } from '../redux/reducers/wallet';
 import { NotificationAndroidPriority } from '@react-native-firebase/messaging';
 import { useTheme } from '../context/ThemeContext';
 import { responsiveFontSize } from 'react-native-responsive-dimensions';
@@ -34,6 +35,12 @@ const ReporterDashboardScreen = ({navigation}) => {
   const {reporter, isActive} = useSelector(state => state.auth);
   const {reporterNews} = useSelector(state => state.news);
   const {reporterStats} = useSelector((state)=> state.profile)
+  // Reporter Payment System — UI-only stage: no wallet reducer yet, so these
+  // default to 0 until Phase 2 wires GET /wallet/summary.
+  const walletSummary = useSelector((state) => state.wallet);
+  const monthlyEarningsCoins = walletSummary?.monthlyEarnings ?? 0;
+  const availableBalanceCoins = walletSummary?.availableBalance ?? 0;
+  const MIN_WITHDRAWAL_COINS = 500;
 
   const [selectedTab, setSelectedTab] = useState('డాష్‌బోర్డ్');
   const [selectedLocation, setSelectedLocation] = useState(reporter?.reporter_profile?.district_id?.name?.en);
@@ -61,6 +68,7 @@ const ReporterDashboardScreen = ({navigation}) => {
       ]);
      const resp = await dispatch(getReporterStats())
      console.log(resp,">>>>>>>>>>>resp>>>");
+     dispatch(getWalletSummary());
     } catch (error) {
       console.error("Refresh Error:", error);
     } finally {
@@ -72,6 +80,7 @@ const ReporterDashboardScreen = ({navigation}) => {
     dispatch(getReporterNews());
     dispatch(getProfile());
     dispatch(getReporterStats())
+    dispatch(getWalletSummary());
   }, [dispatch]);
 
   const handleHomeNavigation = () => {
@@ -244,18 +253,36 @@ const ReporterDashboardScreen = ({navigation}) => {
       <View style={styles.earningsSection}>
         <View style={styles.earningsHeaderSymmetry}>
           <Text style={[styles.sectionHeaderTitle, { color: theme.text }]}>నా ఆదాయం</Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Statement')}>
              <Text style={[styles.statementLink, { color: theme.text }]}>Statement <Icon name="chevron-right" size={14} color={theme.text} /></Text>
           </TouchableOpacity>
         </View>
         <View style={[styles.earningsCard, { backgroundColor: isDarkMode ? '#1E1E1E' : '#000' }]}>
           <View style={styles.earningsRow}>
-            <View style={styles.earningItem}><Text style={styles.earningLabel}>మొత్తం ఆదాయం</Text><Text style={styles.earningAmount}>₹0</Text></View>
+            <View style={styles.earningItem}><Text style={styles.earningLabel}>ఈ నెల ఆదాయం</Text><Text style={styles.earningAmount}>{monthlyEarningsCoins} Coins</Text></View>
             <View style={[styles.dividerVertical, { backgroundColor: isDarkMode ? '#333' : '#333' }]} />
-            <View style={styles.earningItem}><Text style={styles.earningLabel}>ప్రస్తుత ఆదాయం</Text><Text style={styles.earningAmount}>₹0</Text></View>
+            <View style={styles.earningItem}><Text style={styles.earningLabel}>ప్రస్తుత బ్యాలెన్స్</Text><Text style={styles.earningAmount}>{availableBalanceCoins} Coins</Text></View>
           </View>
-          <TouchableOpacity style={[styles.payButton, { backgroundColor: isDarkMode ? theme.primary : '#FFF' }]}>
-            <Text style={[styles.payButtonText, { color: isDarkMode ? '#000' : '#000' }]}>పేమెంట్ అభ్యర్థించండి</Text>
+          <TouchableOpacity
+            style={[
+              styles.payButton,
+              {
+                backgroundColor: availableBalanceCoins >= MIN_WITHDRAWAL_COINS
+                  ? (isDarkMode ? theme.primary : '#FFF')
+                  : (isDarkMode ? '#333' : '#555'),
+              },
+            ]}
+            onPress={() => {
+              if (availableBalanceCoins < MIN_WITHDRAWAL_COINS) {
+                Alert.alert(
+                  'కనీస బ్యాలెన్స్ లేదు',
+                  `విత్‌డ్రా చేయడానికి కనీసం ${MIN_WITHDRAWAL_COINS} Coins అవసరం.`
+                );
+                return;
+              }
+              navigation.navigate('WithdrawalRequest');
+            }}>
+            <Text style={[styles.payButtonText, { color: availableBalanceCoins >= MIN_WITHDRAWAL_COINS ? '#000' : '#AAA' }]}>పేమెంట్ అభ్యర్థించండి</Text>
           </TouchableOpacity>
         </View>
       </View>
