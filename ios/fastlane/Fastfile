@@ -23,7 +23,13 @@ platform :ios do
     # setup_ci forces match readonly on CI as a safety default. We want CI to
     # be able to create the distribution cert on its first-ever run; once it
     # exists, fetching it again here is a no-op either way.
-    match(type: "appstore", readonly: false)
+    #
+    # force: true regenerates the provisioning profile even if match thinks
+    # the cached one is still "valid" - needed once after the Associated
+    # Domains capability was added on the Developer Portal, since match does
+    # not diff entitlements/capabilities on its own, only cert/profile
+    # expiry. Safe to drop after this picks up the new capability.
+    match(type: "appstore", readonly: false, force: true)
 
     update_code_signing_settings(
       use_automatic_signing: false,
