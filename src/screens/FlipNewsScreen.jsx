@@ -86,7 +86,7 @@ const SPRING_CONFIG = {
 };
 
 // 1. Memoized Card
-const MemoizedCard = React.memo(({ newsItem, height, fitToContainer = false, onPress, onCommentsPress, isActive = true, onAutoNext, viralSlideIndex, onViralSlideChange, viralPanX, onPressViral, onPressTag }) => {
+const MemoizedCard = React.memo(({ newsItem, height, fitToContainer = false, extraBottomInset = 0, onPress, onCommentsPress, isActive = true, onAutoNext, viralSlideIndex, onViralSlideChange, viralPanX, onPressViral, onPressTag }) => {
   if (!newsItem) return null;
   return (
    <View style={{ height }}>
@@ -95,14 +95,14 @@ const MemoizedCard = React.memo(({ newsItem, height, fitToContainer = false, onP
       ) : newsItem.type === 'VIRAL_POST' ? (
         <ViralPostCard news={newsItem} height={height} activeSlide={viralSlideIndex} onSlideChange={onViralSlideChange} panX={viralPanX} onPress={onPress} onPressViral={onPressViral} />
       ) : (
-        <Way2NewsCard cardHeight={fitToContainer || newsItem.isAd ? height : undefined} screenHeight={height} news={newsItem} onPress={onPress} onCommentsPress={onCommentsPress} isActive={isActive} onPressTag={onPressTag} />
+        <Way2NewsCard cardHeight={fitToContainer || newsItem.isAd ? height : undefined} screenHeight={height} news={newsItem} onPress={onPress} onCommentsPress={onCommentsPress} isActive={isActive} onPressTag={onPressTag} extraBottomInset={extraBottomInset} />
       )}
     </View>
   );
-}, (prev, next) => prev.newsItem === next.newsItem && prev.height === next.height && prev.fitToContainer === next.fitToContainer && prev.isActive === next.isActive && prev.viralSlideIndex === next.viralSlideIndex);
+}, (prev, next) => prev.newsItem === next.newsItem && prev.height === next.height && prev.fitToContainer === next.fitToContainer && prev.extraBottomInset === next.extraBottomInset && prev.isActive === next.isActive && prev.viralSlideIndex === next.viralSlideIndex);
 
 // 2. CardHalf
-const CardHalf = React.memo(({ newsItem, side, height, fitToContainer = false, onPress, onCommentsPress, isActive = true, theme, onAutoNext, viralSlideIndex, onViralSlideChange, viralPanX, onPressViral, onPressTag }) => {
+const CardHalf = React.memo(({ newsItem, side, height, fitToContainer = false, extraBottomInset = 0, onPress, onCommentsPress, isActive = true, theme, onAutoNext, viralSlideIndex, onViralSlideChange, viralPanX, onPressViral, onPressTag }) => {
   if (!newsItem) return null;
   const halfHeight = height / 2;
   const isTop = side === 'top';
@@ -122,7 +122,7 @@ const CardHalf = React.memo(({ newsItem, side, height, fitToContainer = false, o
         ) : newsItem.type === 'VIRAL_POST' ? (
           <ViralPostCard news={newsItem} height={height} activeSlide={viralSlideIndex} onSlideChange={onViralSlideChange} panX={viralPanX} onPress={onPress} onPressViral={onPressViral} />
         ) : (
-          <Way2NewsCard cardHeight={fitToContainer || newsItem.isAd ? height : undefined} screenHeight={height} news={newsItem} onPress={onPress} onCommentsPress={onCommentsPress} isActive={isActive} isBottomHalf={!isTop} onPressTag={onPressTag} />
+          <Way2NewsCard cardHeight={fitToContainer || newsItem.isAd ? height : undefined} screenHeight={height} news={newsItem} onPress={onPress} onCommentsPress={onCommentsPress} isActive={isActive} isBottomHalf={!isTop} onPressTag={onPressTag} extraBottomInset={extraBottomInset} />
         )}
       </View>
     </View>
@@ -130,7 +130,7 @@ const CardHalf = React.memo(({ newsItem, side, height, fitToContainer = false, o
 });
 
 // WRAP WITH FORWARD REF
-const FlipNewsScreen = forwardRef(({ toggleUI, hideUI, onCommentsPress, onRefresh, onEndReached, onIndexChange, feedType = 'main', onPressViral, onPressTag, overrideItems, onOverlayEndReached, overlayHasMore = false, overlayMoreLoading = false, fitToContainer = false, onSwipeUpAtEnd, onSwipeDownAtStart }, ref) => {
+const FlipNewsScreen = forwardRef(({ toggleUI, hideUI, onCommentsPress, onRefresh, onEndReached, onIndexChange, feedType = 'main', onPressViral, onPressTag, overrideItems, onOverlayEndReached, overlayHasMore = false, overlayMoreLoading = false, fitToContainer = false, extraBottomInset = 0, onSwipeUpAtEnd, onSwipeDownAtStart }, ref) => {
   const dispatch = useDispatch();
   const { articles, totalNews, todayTotalNews, currentDayOffset, unreadArticles, unreadCount, loading, isLoadingMore, isLoadingUnread, isLoadingMoreUnread, unreadHasMore, hasMore } = useSelector(state => state.news);
   const { bookmarks } = useSelector(state => state.bookmarks);
@@ -877,12 +877,12 @@ const FlipNewsScreen = forwardRef(({ toggleUI, hideUI, onCommentsPress, onRefres
           {/* Next card bottom half sits behind — visible during swipe-next */}
           {activeNextNews && (
             <Animated.View style={[styles.absoluteFill, destinationNextStyle]}>
-              <MemoizedCard fitToContainer={fitToContainer} newsItem={activeNextNews} height={containerHeight} onPress={()=>{}} onCommentsPress={()=>{}} isActive={false} onAutoNext={autoSwipeNext} />
+              <MemoizedCard fitToContainer={fitToContainer} extraBottomInset={extraBottomInset} newsItem={activeNextNews} height={containerHeight} onPress={()=>{}} onCommentsPress={()=>{}} isActive={false} onAutoNext={autoSwipeNext} />
             </Animated.View>
           )}
           {activePrevNews && (
             <Animated.View style={[styles.absoluteFill, destinationPrevStyle]}>
-              <MemoizedCard fitToContainer={fitToContainer} newsItem={activePrevNews} height={containerHeight} onPress={()=>{}} onCommentsPress={()=>{}} isActive={false} onAutoNext={autoSwipeNext} />
+              <MemoizedCard fitToContainer={fitToContainer} extraBottomInset={extraBottomInset} newsItem={activePrevNews} height={containerHeight} onPress={()=>{}} onCommentsPress={()=>{}} isActive={false} onAutoNext={autoSwipeNext} />
             </Animated.View>
           )}
 
@@ -894,16 +894,16 @@ const FlipNewsScreen = forwardRef(({ toggleUI, hideUI, onCommentsPress, onRefres
             // Image ads use the stationary halves below, which hide during
             // the flip so the outgoing ad cannot cover the destination card.
             <Animated.View style={styles.absoluteFill}>
-              <MemoizedCard fitToContainer={fitToContainer} newsItem={activeCurrentNews} height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
+              <MemoizedCard fitToContainer={fitToContainer} extraBottomInset={extraBottomInset} newsItem={activeCurrentNews} height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
             </Animated.View>
           ) : (
             <>
               <Animated.View style={[styles.halfWrapper, { top: 0, height: halfHeight }, staticTopStyle, isSwitching && { opacity: 1, zIndex: 100 }]}>
-                <CardHalf fitToContainer={fitToContainer} newsItem={activeCurrentNews} side="top" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
+                <CardHalf fitToContainer={fitToContainer} extraBottomInset={extraBottomInset} newsItem={activeCurrentNews} side="top" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
               </Animated.View>
 
               <Animated.View style={[styles.halfWrapper, { bottom: 0, height: halfHeight }, staticBottomStyle, isSwitching && { opacity: 1, zIndex: 100 }]}>
-                <CardHalf fitToContainer={fitToContainer} newsItem={activeCurrentNews} side="bottom" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
+                <CardHalf fitToContainer={fitToContainer} extraBottomInset={extraBottomInset} newsItem={activeCurrentNews} side="bottom" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
               </Animated.View>
             </>
           )}
@@ -912,10 +912,10 @@ const FlipNewsScreen = forwardRef(({ toggleUI, hideUI, onCommentsPress, onRefres
             <View style={[styles.halfWrapper, { bottom: 0, height: halfHeight }]}>
               <Animated.View style={[StyleSheet.absoluteFillObject, flipNextStyle]}>
                 <Animated.View style={[styles.face, nextFrontStyle]}>
-                  <CardHalf fitToContainer={fitToContainer} newsItem={activeCurrentNews} side="bottom" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
+                  <CardHalf fitToContainer={fitToContainer} extraBottomInset={extraBottomInset} newsItem={activeCurrentNews} side="bottom" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
                 </Animated.View>
                 <Animated.View style={[styles.face, nextBackStyle]}>
-                  <CardHalf fitToContainer={fitToContainer} newsItem={activeNextNews} side="top" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
+                  <CardHalf fitToContainer={fitToContainer} extraBottomInset={extraBottomInset} newsItem={activeNextNews} side="top" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
                 </Animated.View>
                 <Animated.View style={[styles.shadow, shadowStyle]} />
               </Animated.View>
@@ -926,10 +926,10 @@ const FlipNewsScreen = forwardRef(({ toggleUI, hideUI, onCommentsPress, onRefres
             <View style={[styles.halfWrapper, { top: 0, height: halfHeight }]}>
               <Animated.View style={[StyleSheet.absoluteFillObject, flipPrevStyle]}>
                 <Animated.View style={[styles.face, prevFrontStyle]}>
-                  <CardHalf fitToContainer={fitToContainer} newsItem={activeCurrentNews} side="top" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
+                  <CardHalf fitToContainer={fitToContainer} extraBottomInset={extraBottomInset} newsItem={activeCurrentNews} side="top" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
                 </Animated.View>
                 <Animated.View style={[styles.face, prevBackStyle]}>
-                  <CardHalf fitToContainer={fitToContainer} newsItem={activePrevNews} side="bottom" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
+                  <CardHalf fitToContainer={fitToContainer} extraBottomInset={extraBottomInset} newsItem={activePrevNews} side="bottom" height={containerHeight} onPress={toggleUI} onCommentsPress={onCommentsPress} isActive={true} theme={theme} onAutoNext={autoSwipeNext} viralSlideIndex={viralSlideIndex} onViralSlideChange={setViralSlideIndex} viralPanX={viralPanX} onPressViral={onPressViral} onPressTag={onPressTag} />
                 </Animated.View>
                 <Animated.View style={[styles.shadow, shadowStyle]} />
               </Animated.View>

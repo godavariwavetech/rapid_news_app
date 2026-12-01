@@ -37,7 +37,7 @@ const getYoutubeId = (url) => {
   return (match && match[2].length === 11) ? match[2] : null;
 };
 
-const Way2NewsCard = forwardRef(({ news, onPress, onCommentsPress, isActive = true, isBottomHalf = false, onPressTag, cardHeight, screenHeight }, ref) => {
+const Way2NewsCard = forwardRef(({ news, onPress, onCommentsPress, isActive = true, isBottomHalf = false, onPressTag, cardHeight, screenHeight, extraBottomInset = 0 }, ref) => {
   const {width: SCREEN_WIDTH, height: WINDOW_HEIGHT, fontScale} = useWindowDimensions();
   // iOS only: useWindowDimensions() can report a taller height than the space
   // FlipNewsScreen actually measured and allotted this card (containerHeight,
@@ -751,7 +751,11 @@ const Way2NewsCard = forwardRef(({ news, onPress, onCommentsPress, isActive = tr
             // SafeAreaView outside the linked card already reserves the system
             // navigation inset. Adding it here again creates a large empty gap.
             ? styles.linkedActionBar
-            : {paddingBottom: Math.max(insets.bottom, 8) + 4}]}
+            // iOS-only: HomeScreen only ever passes a non-zero extraBottomInset
+            // on iOS (its BottomTabBar floats over this card there and would
+            // otherwise swallow the bottom of it); it's always 0 on Android,
+            // where this already renders correctly, so this line is a no-op there.
+            : {paddingBottom: Math.max(insets.bottom, 8) + 4 + extraBottomInset}]}
         >
           <View style={styles.actionLeft}>
             <TouchableOpacity style={styles.actionButton} onPress={handleLike}>

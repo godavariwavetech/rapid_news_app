@@ -1,0 +1,11 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "PU79FB3RAD.com.rapidnews",
+        "paths": ["/app/*"]
+      }
+    ]
+  }
+}
