@@ -44,6 +44,12 @@ function HomeScreen({navigation, route}) {
 
   const [uiVisible, setUiVisible] = useState(true);
   const [activeTab, setActiveTab] = useState('HomeTab');
+  // iOS-only: BottomTabBar floats as an absolute overlay on top of the feed
+  // (see bottomTabOverlay below) and its higher zIndex visually swallows the
+  // bottom of the feed card's own action bar (like/dislike/share) there.
+  // Android already clears it fine as-is - this measurement is only ever
+  // applied on iOS below, so Android's layout is untouched.
+  const [tabBarHeight, setTabBarHeight] = useState(0);
   const [categoriesModalVisible, setCategoriesModalVisible] = useState(false);
   const [commentsVisible, setCommentsVisible] = useState(false);
   const [selectedNews, setSelectedNews] = useState(null);
@@ -467,6 +473,7 @@ function HomeScreen({navigation, route}) {
           onOverlayEndReached={loadOverlayPage}
           overlayHasMore={overlayHasMore && !overlayMoreError}
           overlayMoreLoading={overlayMoreLoading}
+          extraBottomInset={Platform.OS === 'ios' ? tabBarHeight : 0}
         />
       )}
 
@@ -480,7 +487,10 @@ function HomeScreen({navigation, route}) {
       )}
 
       {!shouldShowFallback && (
-        <Animated.View style={[styles.bottomTabOverlay, {transform: [{translateY: sharedArticleLoading ? 0 : bottomTabAnim}]}]}>
+        <Animated.View
+          style={[styles.bottomTabOverlay, {transform: [{translateY: sharedArticleLoading ? 0 : bottomTabAnim}]}]}
+          onLayout={Platform.OS === 'ios' ? (e) => setTabBarHeight(e.nativeEvent.layout.height) : undefined}
+        >
           {overlayItems && !sharedArticleLoading ? (
             // Replaces the normal tab bar while browsing an overlay (viral
             // posts or a hashtag) — its own tabs (న్యూస్/కేటగిరీలు/...) don't

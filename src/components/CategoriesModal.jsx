@@ -316,37 +316,64 @@ const CategoriesModal = ({visible, onClose, onSelectCategory}) => {
                         cardHeight = 130; 
                     } 
 
+                    const cardContent = (
+                        <>
+                            <View style={styles.bentoIconFloating}>
+                                {/* Vector icon renders instantly and stays underneath; the
+                                    remote icon overlays on top once it's loaded, so the
+                                    circle is never blank while the image downloads. */}
+                                <Icon name={getCategoryIcon(cat.name?.en)} size={isFullWidth ? 26 : 30} color="rgba(255,255,255,0.9)" />
+                                {cat.icon && (
+                                    <FastImage
+                                        source={{ uri: cat.icon }}
+                                        style={styles.floatingImg}
+                                        resizeMode={FastImage.resizeMode.contain}
+                                    />
+                                )}
+                            </View>
+                            <View style={[styles.bentoTextContainer, isFullWidth && styles.bentoTextContainerHorizontal]}>
+                                <Text style={styles.bentoEnLabel}>{cat.name?.en}</Text>
+                                <Text style={styles.bentoTeLabel}>{cat.name?.te || cat.name?.en}</Text>
+                            </View>
+                        </>
+                    );
+
                     return (
-                        <TouchableOpacity 
+                        <TouchableOpacity
                             key={cat._id}
                             activeOpacity={0.9}
                             style={[styles.bentoCardWrapper, { width: cardWidth }]}
                             onPress={() => handleSelection(cat._id)}
                         >
-                            <LinearGradient
-                                colors={colors}
-                                start={{x: 0, y: 0}}
-                                end={{x: 1, y: 1}}
-                                style={[styles.bentoCard, isFullWidth && styles.bentoCardHorizontal, { height: cardHeight }]}
-                            >
-                                <View style={styles.bentoIconFloating}>
-                                    {/* Vector icon renders instantly and stays underneath; the
-                                        remote icon overlays on top once it's loaded, so the
-                                        circle is never blank while the image downloads. */}
-                                    <Icon name={getCategoryIcon(cat.name?.en)} size={isFullWidth ? 26 : 30} color="rgba(255,255,255,0.9)" />
-                                    {cat.icon && (
-                                        <FastImage
-                                            source={{ uri: cat.icon }}
-                                            style={styles.floatingImg}
-                                            resizeMode={FastImage.resizeMode.contain}
-                                        />
-                                    )}
+                            {Platform.OS === 'ios' ? (
+                                // iOS-only: react-native-linear-gradient's native layer here
+                                // doesn't reliably grow to fit dynamically-wrapped text even
+                                // with minHeight, clipping any English-fallback name that
+                                // wrapped to two lines ("Crime & Accidents" -> "Crime &").
+                                // This plain View (Yoga sizes it the same way on both
+                                // platforms) owns the layout instead; the gradient becomes a
+                                // pure background decoration filling whatever size it resolves
+                                // to. Android already renders this correctly as-is below, so
+                                // it is untouched.
+                                <View style={[styles.bentoCard, isFullWidth && styles.bentoCardHorizontal, { minHeight: cardHeight }]}>
+                                    <LinearGradient
+                                        colors={colors}
+                                        start={{x: 0, y: 0}}
+                                        end={{x: 1, y: 1}}
+                                        style={StyleSheet.absoluteFillObject}
+                                    />
+                                    {cardContent}
                                 </View>
-                                <View style={[styles.bentoTextContainer, isFullWidth && styles.bentoTextContainerHorizontal]}>
-                                    <Text style={styles.bentoEnLabel}>{cat.name?.en}</Text>
-                                    <Text style={styles.bentoTeLabel}>{cat.name?.te || cat.name?.en}</Text>
-                                </View>
-                            </LinearGradient>
+                            ) : (
+                                <LinearGradient
+                                    colors={colors}
+                                    start={{x: 0, y: 0}}
+                                    end={{x: 1, y: 1}}
+                                    style={[styles.bentoCard, isFullWidth && styles.bentoCardHorizontal, { height: cardHeight }]}
+                                >
+                                    {cardContent}
+                                </LinearGradient>
+                            )}
                         </TouchableOpacity>
                     );
                 })}
