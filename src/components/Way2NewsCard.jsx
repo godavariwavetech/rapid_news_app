@@ -46,7 +46,17 @@ const Way2NewsCard = forwardRef(({ news, onPress, onCommentsPress, isActive = tr
   // silently clipping the bottom-most element (the like/share action bar).
   const SCREEN_HEIGHT = (Platform.OS === 'ios' && screenHeight) ? screenHeight : WINDOW_HEIGHT;
   const ACTUAL_HEIGHT = SCREEN_HEIGHT;
-  const { height: IMAGE_HEIGHT } = getArticleImageDimensions(SCREEN_WIDTH, ACTUAL_HEIGHT);
+  const { height: RAW_IMAGE_HEIGHT } = getArticleImageDimensions(SCREEN_WIDTH, ACTUAL_HEIGHT);
+  // iOS only: the action bar below gains extraBottomInset of extra bottom
+  // padding (see actionBar style) so the floating BottomTabBar doesn't cover
+  // it. The card's total height is fixed (= ACTUAL_HEIGHT, set by
+  // FlipNewsScreen's top/bottom-half split), so that padding has to come
+  // from somewhere - reclaim the same amount from the image here. Without
+  // this, bottomContainer's children (content + the now-taller action bar)
+  // overflow the fixed-height card and the action bar's icon row renders
+  // past the card's bottom edge, where FlipNewsScreen's half-height
+  // overflow:'hidden' clipping makes it invisible instead of just not fitting.
+  const IMAGE_HEIGHT = Platform.OS === 'ios' ? RAW_IMAGE_HEIGHT - extraBottomInset : RAW_IMAGE_HEIGHT;
   // react-native-youtube-iframe hard-codes its internal HTML to a 16:9 box (padding-bottom: 56.25%)
   // that isn't vertically centered inside the WebView. Sizing the player to the true 16:9 height and
   // centering it ourselves (see imageSection/mediaLayer styles) avoids it being pinned to the top of
